@@ -762,6 +762,114 @@ function renderNexusMarkdown(target, markdown) {
    AI ASSISTANT — CHAT CONNECTION
 ========================================= */
 
+/* =========================================
+   NEXUS AI 2.0 — LOCAL CHAT HISTORY
+========================================= */
+
+const CHAT_HISTORY_KEY = "nexus_chat_history";
+const MAX_CHAT_MESSAGES = 100;
+
+let chatHistory = [];
+
+function loadChatHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHAT_HISTORY_KEY));
+
+    if (Array.isArray(saved)) {
+      chatHistory = saved
+        .filter(item =>
+          item &&
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string"
+        )
+        .slice(-MAX_CHAT_MESSAGES);
+    }
+  } catch (error) {
+    console.warn("Could not load chat history:", error);
+    chatHistory = [];
+  }
+}
+
+function saveChatHistory(role, content) {
+  chatHistory.push({
+    role,
+    content,
+    timestamp: new Date().toISOString()
+  });
+
+  chatHistory = chatHistory.slice(-MAX_CHAT_MESSAGES);
+
+  try {
+    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistory));
+  } catch (error) {
+    console.warn("Could not save chat history:", error);
+  }
+}
+
+function appendChatMessage(role, content) {
+  const container = $("#chatMessages");
+  const message = document.createElement("div");
+  message.className = "list-item";
+
+  const text = document.createElement("span");
+  text.className = "item-text";
+
+  if (role === "assistant") {
+    renderNexusMarkdown(text, content);
+  } else {
+    text.textContent = content;
+  }
+
+  message.append(text);
+  container.append(message);
+
+  return text;
+}
+
+function renderChatHistory() {
+  loadChatHistory();
+
+  if (!chatHistory.length) return;
+
+  const container = $("#chatMessages");
+  container.replaceChildren();
+
+  chatHistory.forEach(item => {
+    appendChatMessage(item.role, item.content);
+  });
+
+  scrollChatToBottom();
+}
+
+function clearChatHistory() {
+  if (chatBusy) {
+    alert("Please wait until NEXUS AI finishes responding.");
+    return;
+  }
+
+  if (!confirm("Clear your saved NEXUS AI conversation history?")) {
+    return;
+  }
+
+  chatHistory = [];
+
+  try {
+    localStorage.removeItem(CHAT_HISTORY_KEY);
+  } catch (error) {
+    console.warn("Could not clear chat history:", error);
+  }
+
+  const container = $("#chatMessages");
+  container.replaceChildren();
+
+  appendChatMessage(
+    "assistant",
+    "Your chat history has been cleared. Let's start a new conversation!"
+  );
+}
+
+$("#clearChat").addEventListener("click", clearChatHistory);
+
 function scrollChatToBottom() {
   const container = $("#chatMessages");
   container.scrollTop = container.scrollHeight;
@@ -782,28 +890,15 @@ $("#chatForm").addEventListener("submit", async event => {
 
   const container = $("#chatMessages");
 
-  // Display the user's message
-  const userMessage = document.createElement("div");
-  userMessage.className = "list-item";
-
-  const userText = document.createElement("span");
-  userText.className = "item-text";
-  userText.textContent = message;
-
-  userMessage.append(userText);
-  container.append(userMessage);
+   // Save and display the user's message
+  saveChatHistory("user", message);
+  appendChatMessage("user", message);
 
   // Create the AI response area
-  const response = document.createElement("div");
-  response.className = "list-item";
-
-  const responseText = document.createElement("span");
-  responseText.className = "item-text";
-  responseText.textContent = "NEXUS AI is thinking...";
-
-  response.append(responseText);
-  container.append(response);
-
+  const responseText = appendChatMessage(
+    "assistant",
+    "NEXUS AI is thinking..."
+  );
   input.value = "";
   chatBusy = true;
   sendButton.disabled = true;
@@ -846,11 +941,10 @@ $("#chatForm").addEventListener("submit", async event => {
       throw new Error(data.error || `The AI request failed (${aiResponse.status}).`);
     }
 
-    renderNexusMarkdown(
-      responseText,
-      data.reply || "NEXUS AI returned an empty response."
-    );
+       const reply = data.reply || "NEXUS AI returned an empty response.";
 
+    renderNexusMarkdown(responseText, reply);
+    saveChatHistory("assistant", reply);
   } catch (error) {
     console.error("NEXUS AI error:", error);
 
@@ -1180,6 +1274,7 @@ document.querySelectorAll("[data-install-app]").forEach(button => {
 window.addEventListener("appinstalled", () => {
   nexusInstallPrompt = null;
   nexusUpdateInstallButtons();
+renderChatHistory();
 });
 
 // Keep the buttons correct if the display mode changes while the page is open
