@@ -1178,7 +1178,7 @@ function initializeNexus() {
 }
 
 initializeNexus();
-
+renderChatHistory();
 /* =========================================
    NEXUS AI — APP INSTALL EXPERIENCE
 ========================================= */
@@ -1274,7 +1274,6 @@ document.querySelectorAll("[data-install-app]").forEach(button => {
 window.addEventListener("appinstalled", () => {
   nexusInstallPrompt = null;
   nexusUpdateInstallButtons();
-renderChatHistory();
 });
 
 // Keep the buttons correct if the display mode changes while the page is open
