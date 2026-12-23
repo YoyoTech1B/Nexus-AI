@@ -661,7 +661,39 @@ img {
   align-items: center;
   gap: 12px;
 }
+.chat-clear-btn {
+  margin-left: auto;
+  padding: 9px 12px;
+  background: #ef444415;
+  color: #f87171;
+  border: 1px solid #ef444440;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: .2s ease;
+}
 
+.chat-clear-btn:hover {
+  background: #ef444430;
+  border-color: #ef4444;
+}
+
+.chat-header > span.success {
+  margin-left: auto;
+}
+
+.chat-header .chat-clear-btn + span {
+  margin-left: 0;
+}
+
+@media (max-width: 520px) {
+  .chat-clear-btn {
+    padding: 7px;
+    font-size: 9px;
+  }
+}
 .ai-avatar {
   width: 37px;
   height: 37px;
